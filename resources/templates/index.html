@@ -11,7 +11,7 @@
   <style>
     :root {
       --bg-dark: #070913;
-      --bg-card: rgba(18, 22, 38, 0.85);
+      --bg-card: rgba(18, 22, 38, 0.88);
       --bg-glass: rgba(255, 255, 255, 0.04);
       --border-card: rgba(255, 255, 255, 0.09);
       
@@ -392,24 +392,24 @@
 
     /* Human-in-the-Loop Intercept Card */
     .hitl-card {
-      background: linear-gradient(135deg, rgba(255, 82, 82, 0.12), rgba(18, 22, 38, 0.9));
+      background: linear-gradient(135deg, rgba(255, 82, 82, 0.15), rgba(18, 22, 38, 0.95));
       border: 1px solid var(--red-accent);
       border-radius: 16px;
-      padding: 20px;
+      padding: 24px;
       display: none;
-      animation: pulseAlert 2s infinite ease-in-out;
+      animation: pulseAlert 2.5s infinite ease-in-out;
     }
 
     @keyframes pulseAlert {
       0% { box-shadow: 0 0 10px rgba(255, 82, 82, 0.2); }
-      50% { box-shadow: 0 0 25px rgba(255, 82, 82, 0.45); }
+      50% { box-shadow: 0 0 28px rgba(255, 82, 82, 0.5); }
       100% { box-shadow: 0 0 10px rgba(255, 82, 82, 0.2); }
     }
 
     .hitl-header {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       margin-bottom: 12px;
       color: var(--red-accent);
     }
@@ -417,7 +417,19 @@
     .hitl-title {
       font-family: 'Outfit', sans-serif;
       font-weight: 700;
-      font-size: 16px;
+      font-size: 17px;
+    }
+
+    .hitl-note-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 82, 82, 0.4);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #FFF;
+      font-size: 13px;
+      margin-top: 10px;
+      outline: none;
     }
 
     .hitl-actions {
@@ -437,10 +449,10 @@
     }
 
     .btn-approve { background: var(--green-accent); color: #000; }
-    .btn-approve:hover { box-shadow: 0 0 16px var(--green-glow); transform: translateY(-1px); }
+    .btn-approve:hover { box-shadow: 0 0 18px var(--green-glow); transform: translateY(-1px); }
     
     .btn-reject { background: var(--red-accent); color: #FFF; }
-    .btn-reject:hover { box-shadow: 0 0 16px var(--red-glow); transform: translateY(-1px); }
+    .btn-reject:hover { box-shadow: 0 0 18px var(--red-glow); transform: translateY(-1px); }
 
     /* Directive Card */
     .directive-box {
@@ -484,8 +496,8 @@
       <div class="brand">
         <div class="brand-icon">📦</div>
         <div class="brand-title">
-          <h1>Amazon FC SLAM Exception Agent & Human Review Gateway</h1>
-          <p>LangGraph Real-Time Exception Diagnosis & Human-in-the-Loop Approval System</p>
+          <h1>Amazon FC SLAM Exception Agent & Interactive Human Approval Portal</h1>
+          <p>LangGraph Real-Time Exception Diagnosis & Human-in-the-Loop Interaction System</p>
         </div>
       </div>
 
@@ -606,18 +618,24 @@
           </div>
         </div>
 
-        <!-- Human-in-the-Loop Intercept Card -->
+        <!-- Interactive Human-in-the-Loop Intercept Card -->
         <div class="hitl-card" id="hitl-card">
           <div class="hitl-header">
-            <span style="font-size: 24px;">🚨</span>
+            <span style="font-size: 26px;">🚨</span>
             <div>
               <div class="hitl-title">HUMAN-IN-THE-LOOP SAFETY INTERCEPT REQUIRED</div>
               <div style="font-size: 13px; color: var(--text-muted);">High-risk safety / hazmat violation detected. Automated dispatch paused.</div>
             </div>
           </div>
-          <div id="hitl-evidence" style="font-size: 13px; margin: 12px 0; color: #E5E7EB;"></div>
+          <div id="hitl-evidence" style="font-size: 13px; margin: 12px 0; color: #E5E7EB; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px;"></div>
+          
+          <div class="form-group" style="margin-top: 10px;">
+            <label style="color: #FFF; font-weight: 600;">Supervisor Override & Note (Optional)</label>
+            <input type="text" id="hitl-note" class="hitl-note-input" placeholder="e.g. Applied UN3481 Lithium Battery sticker and verified package insulation">
+          </div>
+
           <div class="hitl-actions">
-            <button class="btn-action btn-approve" onclick="submitReviewAction('Approved')">Approve Sticker & Manifest</button>
+            <button class="btn-action btn-approve" onclick="submitReviewAction('Approved')">Approve Sticker & Resume Dispatch</button>
             <button class="btn-action btn-reject" onclick="submitReviewAction('Rejected')">Reject & Route to Psolve Desk</button>
           </div>
         </div>
@@ -636,14 +654,14 @@
 
         <!-- Human Review Audit Log Table -->
         <div class="card">
-          <div class="card-title">Human Supervisor Audit Log</div>
+          <div class="card-title">Human Supervisor Real-Time Audit Log</div>
           <table class="audit-table">
             <thead>
               <tr>
                 <th>Package ID</th>
                 <th>Category</th>
                 <th>Approval Decision</th>
-                <th>Supervisor Action</th>
+                <th>Supervisor Note / Action</th>
                 <th>Timestamp</th>
               </tr>
             </thead>
@@ -773,30 +791,38 @@
     async function submitReviewAction(action) {
       if (!selectedCase) return;
       
+      const reviewerNote = document.getElementById('hitl-note').value.trim() || (action === 'Approved' ? 'Sticker Applied & Verified' : 'Escalated to Psolve Desk');
+
       try {
         const res = await fetch('/api/review_action', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             sp00_id: selectedCase.sp00_id,
-            action: action
+            action: action,
+            reviewer_note: reviewerNote
           })
         });
-        const respData = await res.json();
         
         // Update local status
         selectedCase.review_status = action;
         renderQueue();
         
-        // Hide card & add audit log entry
+        // Hide card & mark node completed
         document.getElementById('hitl-card').style.display = 'none';
         document.getElementById('node-3').className = 'pipeline-step completed';
         
+        // Update Directive text dynamically with human decision
+        document.getElementById('directive-text').innerText = `[HUMAN SUPERVISOR DECISION LOGGED: ${action.toUpperCase()}]\n` +
+          `• Supervisor Note: ${reviewerNote}\n` +
+          `• Action Directive: ${action === 'Approved' ? 'Resume automated conveyor dispatch. Package SP00 verified compliant.' : 'Route parcel to Problem Solve (Psolve) safety desk for inspection.'}`;
+
+        // Audit Log Entry
         auditLogs.unshift({
           sp00_id: selectedCase.sp00_id,
           category: document.getElementById('val-category').innerText,
           decision: action,
-          action: action === 'Approved' ? 'Sticker Verified & Manifested' : 'Escalated to Psolve Desk',
+          action: reviewerNote,
           timestamp: new Date().toLocaleTimeString()
         });
         renderAuditLogs();

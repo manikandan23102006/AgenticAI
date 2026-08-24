@@ -128,11 +128,13 @@ class ShowcaseHTTPHandler(BaseHTTPRequestHandler):
                 data = json.loads(raw_body)
                 sp00 = str(data.get("sp00_id"))
                 action = str(data.get("action", "Approved"))
+                note = str(data.get("reviewer_note", "Action approved by supervisor"))
                 review_decisions[sp00] = {
                     "action": action,
+                    "reviewer_note": note,
                     "timestamp": datetime.now(timezone.utc).isoformat()
                 }
-                self._send_json({"status": "success", "sp00_id": sp00, "action": action})
+                self._send_json({"status": "success", "sp00_id": sp00, "action": action, "reviewer_note": note})
             except Exception as exc:
                 self._send_json({"error": str(exc)}, 500)
 
