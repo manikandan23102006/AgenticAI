@@ -1,0 +1,6 @@
+sp00_id,exception_type,actual_weight_g,expected_weight_g,box_type,items_manifest,hazmat_flag,observed_issue
+SP0098412,weight_discrepancy,450.0,750.0,A10,Kindle Paperwhite|USB-C Cable,False,Actual weight 300g lighter than manifest expected weight
+SP0098413,hazmat_missing,820.0,810.0,N5,Wireless PowerBank 10000mAh,True,Package contains UN3481 Lithium Battery but external warning sticker is missing
+SP0098414,box_size_mismatch,1200.0,1190.0,A10,Ergonomic Mouse|Mousepad,False,Packer selected box A10 instead of optimal size N5 causing dimensional penalty
+SP0098415,barcode_unreadable,600.0,600.0,Custom,Ceramic Mug,False,SP00 shipping barcode smudged and unreadable by automated line scanner
+SP0098416,damage_exception,350.0,350.0,Folder,Paperback Book,False,Outer box torn during conveyor transit; item condition unverified

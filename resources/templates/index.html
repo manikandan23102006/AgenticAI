@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amazon FC SLAM Exception Agent & Human Approval Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-dark: #070913;
+      --bg-card: rgba(18, 22, 38, 0.85);
+      --bg-glass: rgba(255, 255, 255, 0.04);
+      --border-card: rgba(255, 255, 255, 0.09);
+      
+      --amber-main: #FF9900;
+      --amber-glow: rgba(255, 153, 0, 0.35);
+      --cyan-accent: #00F2FE;
+      --cyan-glow: rgba(0, 242, 254, 0.3);
+      --green-accent: #00E676;
+      --green-glow: rgba(0, 230, 118, 0.25);
+      --red-accent: #FF5252;
+      --red-glow: rgba(255, 82, 82, 0.3);
+      
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(255, 153, 0, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.07) 0%, transparent 45%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .app-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Top Bar */
+    header.top-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      backdrop-filter: blur(16px);
+      border-radius: 16px;
+      padding: 20px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--amber-main), #FFB74D);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 0 24px var(--amber-glow);
+    }
+
+    .brand-title h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #FFFFFF, #E5E7EB);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-title p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .status-badges {
+      display: flex;
+      gap: 12px;
+    }
+
+    .badge {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: var(--bg-glass);
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .badge-green { color: var(--green-accent); }
+    .badge-green .badge-dot { background: var(--green-accent); box-shadow: 0 0 8px var(--green-accent); }
+    .badge-amber { color: var(--amber-main); }
+    .badge-amber .badge-dot { background: var(--amber-main); box-shadow: 0 0 8px var(--amber-glow); }
+
+    /* Layout Grid */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      backdrop-filter: blur(16px);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Filter Tabs */
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-card);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 153, 0, 0.15);
+      color: var(--amber-main);
+    }
+
+    /* Queue Items */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .queue-item {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .queue-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--amber-glow);
+    }
+
+    .queue-item.active {
+      background: rgba(255, 153, 0, 0.12);
+      border-color: var(--amber-main);
+      box-shadow: 0 0 16px rgba(255, 153, 0, 0.18);
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .sp00-tag {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--amber-main);
+    }
+
+    .status-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .tag-review { background: rgba(255, 82, 82, 0.2); color: var(--red-accent); border: 1px solid rgba(255, 82, 82, 0.3); }
+    .tag-approved { background: rgba(0, 230, 118, 0.2); color: var(--green-accent); border: 1px solid rgba(0, 230, 118, 0.3); }
+    .tag-rejected { background: rgba(255, 82, 82, 0.3); color: #FFF; border: 1px solid var(--red-accent); }
+    .tag-auto { background: rgba(0, 242, 254, 0.15); color: var(--cyan-accent); border: 1px solid rgba(0, 242, 254, 0.3); }
+
+    .item-issue {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Custom Form */
+    .custom-form {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .form-control {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--amber-main), #FF8800);
+      border: none;
+      color: #000;
+      font-weight: 700;
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+      margin-top: 6px;
+    }
+
+    .btn-submit:hover {
+      box-shadow: 0 0 20px var(--amber-glow);
+      transform: translateY(-1px);
+    }
+
+    /* Main Display Area */
+    .main-workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Node Pipeline Animation */
+    .pipeline-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      padding: 16px 8px;
+    }
+
+    .pipeline-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .step-node {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-dark);
+      border: 2px solid var(--border-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .pipeline-step.active .step-node {
+      border-color: var(--cyan-accent);
+      box-shadow: 0 0 20px var(--cyan-glow);
+      background: rgba(0, 242, 254, 0.1);
+    }
+
+    .pipeline-step.completed .step-node {
+      border-color: var(--green-accent);
+      background: rgba(0, 230, 118, 0.15);
+      color: var(--green-accent);
+    }
+
+    .pipeline-step.alert .step-node {
+      border-color: var(--red-accent);
+      background: rgba(255, 82, 82, 0.2);
+      color: var(--red-accent);
+      box-shadow: 0 0 20px var(--red-glow);
+    }
+
+    .step-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .pipeline-connector {
+      flex: 1;
+      height: 2px;
+      background: var(--border-card);
+      margin: 0 12px;
+      position: relative;
+      top: -14px;
+      z-index: 1;
+    }
+
+    /* Metric Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .metric-card {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Human-in-the-Loop Intercept Card */
+    .hitl-card {
+      background: linear-gradient(135deg, rgba(255, 82, 82, 0.12), rgba(18, 22, 38, 0.9));
+      border: 1px solid var(--red-accent);
+      border-radius: 16px;
+      padding: 20px;
+      display: none;
+      animation: pulseAlert 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseAlert {
+      0% { box-shadow: 0 0 10px rgba(255, 82, 82, 0.2); }
+      50% { box-shadow: 0 0 25px rgba(255, 82, 82, 0.45); }
+      100% { box-shadow: 0 0 10px rgba(255, 82, 82, 0.2); }
+    }
+
+    .hitl-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      color: var(--red-accent);
+    }
+
+    .hitl-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .hitl-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .btn-action {
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-approve { background: var(--green-accent); color: #000; }
+    .btn-approve:hover { box-shadow: 0 0 16px var(--green-glow); transform: translateY(-1px); }
+    
+    .btn-reject { background: var(--red-accent); color: #FFF; }
+    .btn-reject:hover { box-shadow: 0 0 16px var(--red-glow); transform: translateY(-1px); }
+
+    /* Directive Card */
+    .directive-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 20px;
+      font-family: 'Inter', sans-serif;
+      line-height: 1.6;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+
+    /* Human Audit Log Table */
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    .audit-table th, .audit-table td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-card);
+    }
+
+    .audit-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon">📦</div>
+        <div class="brand-title">
+          <h1>Amazon FC SLAM Exception Agent & Human Review Gateway</h1>
+          <p>LangGraph Real-Time Exception Diagnosis & Human-in-the-Loop Approval System</p>
+        </div>
+      </div>
+
+      <div class="status-badges">
+        <div class="badge badge-green">
+          <div class="badge-dot"></div>
+          LangGraph Engine: Active
+        </div>
+        <div class="badge badge-amber">
+          <div class="badge-dot"></div>
+          Provider Router: Groq / Mimic
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="dashboard-grid">
+      
+      <!-- Left Panel: Kickout Queue -->
+      <div class="card">
+        <div class="card-title">
+          <span>Incoming Kickout Queue</span>
+          <span style="font-size: 12px; color: var(--text-muted);" id="case-count">5 Cases</span>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+          <button class="tab-btn active" onclick="filterQueue('all')">All</button>
+          <button class="tab-btn" onclick="filterQueue('review')">Needs Review</button>
+          <button class="tab-btn" onclick="filterQueue('resolved')">Resolved</button>
+        </div>
+
+        <div class="queue-list" id="queue-list">
+          <!-- Dynamically filled -->
+        </div>
+
+        <!-- Custom Scenario Tester -->
+        <div class="custom-form">
+          <div class="card-title" style="font-size: 14px; margin-bottom: 8px;">Test Custom Exception</div>
+          
+          <div class="form-group">
+            <label>Package ID (SP00)</label>
+            <input type="text" id="cust-sp00" class="form-control" value="SP00-TEST-99">
+          </div>
+
+          <div class="form-group">
+            <label>Actual Weight (grams)</label>
+            <input type="number" id="cust-actual" class="form-control" value="450">
+          </div>
+
+          <div class="form-group">
+            <label>Expected Weight (grams)</label>
+            <input type="number" id="cust-expected" class="form-control" value="750">
+          </div>
+
+          <div class="form-group">
+            <label>Hazmat Warning Flag</label>
+            <select id="cust-hazmat" class="form-control">
+              <option value="false">False (Normal Item)</option>
+              <option value="true">True (Lithium Battery / Hazard)</option>
+            </select>
+          </div>
+
+          <button class="btn-submit" onclick="submitCustomCase()">Run AI Agent Test</button>
+        </div>
+      </div>
+
+      <!-- Right Panel: Live Agent Execution Workspace -->
+      <div class="main-workspace">
+        
+        <!-- Animated Pipeline Node Visualizer -->
+        <div class="card">
+          <div class="card-title">LangGraph Agent Execution Pipeline</div>
+          
+          <div class="pipeline-container">
+            <div class="pipeline-step completed" id="node-1">
+              <div class="step-node">🔍</div>
+              <div class="step-label">1. Diagnose SLAM</div>
+            </div>
+            <div class="pipeline-connector"></div>
+
+            <div class="pipeline-step completed" id="node-2">
+              <div class="step-node">⚖️</div>
+              <div class="step-label">2. Evaluate Risk</div>
+            </div>
+            <div class="pipeline-connector"></div>
+
+            <div class="pipeline-step" id="node-3">
+              <div class="step-node">🚨</div>
+              <div class="step-label">3. Human Gate</div>
+            </div>
+            <div class="pipeline-connector"></div>
+
+            <div class="pipeline-step completed" id="node-4">
+              <div class="step-node">📋</div>
+              <div class="step-label">4. AI Directive</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Actual Scale Weight</div>
+            <div class="metric-value" id="val-actual">0 g</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Expected Weight</div>
+            <div class="metric-value" id="val-expected">0 g</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Weight Delta (ΔW)</div>
+            <div class="metric-value" id="val-delta" style="color: var(--cyan-accent);">0 g</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">SOP Category</div>
+            <div class="metric-value" id="val-category" style="font-size: 14px; color: var(--amber-main);">Diagnosing...</div>
+          </div>
+        </div>
+
+        <!-- Human-in-the-Loop Intercept Card -->
+        <div class="hitl-card" id="hitl-card">
+          <div class="hitl-header">
+            <span style="font-size: 24px;">🚨</span>
+            <div>
+              <div class="hitl-title">HUMAN-IN-THE-LOOP SAFETY INTERCEPT REQUIRED</div>
+              <div style="font-size: 13px; color: var(--text-muted);">High-risk safety / hazmat violation detected. Automated dispatch paused.</div>
+            </div>
+          </div>
+          <div id="hitl-evidence" style="font-size: 13px; margin: 12px 0; color: #E5E7EB;"></div>
+          <div class="hitl-actions">
+            <button class="btn-action btn-approve" onclick="submitReviewAction('Approved')">Approve Sticker & Manifest</button>
+            <button class="btn-action btn-reject" onclick="submitReviewAction('Rejected')">Reject & Route to Psolve Desk</button>
+          </div>
+        </div>
+
+        <!-- Directive Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>AI Operator Resolution Directive</span>
+            <span class="status-tag tag-auto" id="directive-badge">Review Ready</span>
+          </div>
+
+          <div class="directive-box" id="directive-text">
+            Select a package from the left queue or enter a custom scenario to run the live agent.
+          </div>
+        </div>
+
+        <!-- Human Review Audit Log Table -->
+        <div class="card">
+          <div class="card-title">Human Supervisor Audit Log</div>
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>Package ID</th>
+                <th>Category</th>
+                <th>Approval Decision</th>
+                <th>Supervisor Action</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="audit-log-body">
+              <tr>
+                <td colspan="5" style="color: var(--text-muted); text-align: center;">No human review decisions logged yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    let currentCases = [];
+    let selectedCase = null;
+    let auditLogs = [];
+    let currentFilter = 'all';
+
+    async function loadCases() {
+      try {
+        const res = await fetch('/api/cases');
+        currentCases = await res.json();
+        renderQueue();
+        if (currentCases.length > 0) {
+          selectCase(0);
+        }
+      } catch (err) {
+        console.error("Error loading cases:", err);
+      }
+    }
+
+    function renderQueue() {
+      const q = document.getElementById('queue-list');
+      const filtered = currentCases.filter(c => {
+        if (currentFilter === 'review') return c.review_status === 'Needs Review' || c.hazmat_flag === 'True';
+        if (currentFilter === 'resolved') return c.review_status === 'Approved' || c.review_status === 'Rejected' || c.review_status === 'Auto-Cleared';
+        return true;
+      });
+
+      q.innerHTML = filtered.map((c, idx) => {
+        let tagClass = 'tag-auto';
+        let statusText = c.review_status || (c.hazmat_flag === 'True' ? 'Needs Review' : 'Auto-Cleared');
+        if (statusText === 'Needs Review') tagClass = 'tag-review';
+        if (statusText === 'Approved') tagClass = 'tag-approved';
+        if (statusText === 'Rejected') tagClass = 'tag-rejected';
+
+        return `
+          <div class="queue-item ${selectedCase && selectedCase.sp00_id === c.sp00_id ? 'active' : ''}" onclick="selectCaseByObj('${c.sp00_id}')">
+            <div class="item-header">
+              <span class="sp00-tag">${c.sp00_id}</span>
+              <span class="status-tag ${tagClass}">${statusText}</span>
+            </div>
+            <div class="item-issue">${c.observed_issue}</div>
+          </div>
+        `;
+      }).join('');
+      
+      document.getElementById('case-count').innerText = `${filtered.length} Cases`;
+    }
+
+    function filterQueue(tab) {
+      currentFilter = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      renderQueue();
+    }
+
+    function selectCaseByObj(sp00) {
+      const idx = currentCases.findIndex(c => c.sp00_id === sp00);
+      if (idx !== -1) selectCase(idx);
+    }
+
+    function selectCase(idx) {
+      selectedCase = currentCases[idx];
+      renderQueue();
+      processCase(selectedCase);
+    }
+
+    async function processCase(caseData) {
+      document.getElementById('directive-text').innerText = "Running LangGraph agent execution pipeline...";
+      document.getElementById('hitl-card').style.display = 'none';
+
+      try {
+        const res = await fetch('/api/process_exception', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(caseData)
+        });
+        const result = await res.json();
+        updateUI(result);
+      } catch (err) {
+        document.getElementById('directive-text').innerText = "Error running agent: " + err;
+      }
+    }
+
+    function updateUI(res) {
+      const diag = res.diagnosis || {};
+      
+      document.getElementById('val-actual').innerText = (res.actual_weight_g || 0) + ' g';
+      document.getElementById('val-expected').innerText = (res.expected_weight_g || 0) + ' g';
+      
+      const delta = diag.weight_delta_g || 0;
+      document.getElementById('val-delta').innerText = (delta > 0 ? '+' : '') + delta + ' g';
+      document.getElementById('val-category').innerText = diag.category || 'Standard';
+
+      // HITL Card
+      const node3 = document.getElementById('node-3');
+      if (res.human_review_required && (!selectedCase || !selectedCase.review_status || selectedCase.review_status === 'Needs Review')) {
+        document.getElementById('hitl-card').style.display = 'block';
+        const pkt = res.review_packet || {};
+        document.getElementById('hitl-evidence').innerText = `Evidence: ${pkt.evidence || 'Hazmat Compliance Warning'}`;
+        node3.className = 'pipeline-step alert';
+      } else {
+        document.getElementById('hitl-card').style.display = 'none';
+        node3.className = 'pipeline-step completed';
+      }
+
+      // Directive Text
+      document.getElementById('directive-text').innerText = res.final_recommendation || 'No directive text generated.';
+    }
+
+    async function submitReviewAction(action) {
+      if (!selectedCase) return;
+      
+      try {
+        const res = await fetch('/api/review_action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sp00_id: selectedCase.sp00_id,
+            action: action
+          })
+        });
+        const respData = await res.json();
+        
+        // Update local status
+        selectedCase.review_status = action;
+        renderQueue();
+        
+        // Hide card & add audit log entry
+        document.getElementById('hitl-card').style.display = 'none';
+        document.getElementById('node-3').className = 'pipeline-step completed';
+        
+        auditLogs.unshift({
+          sp00_id: selectedCase.sp00_id,
+          category: document.getElementById('val-category').innerText,
+          decision: action,
+          action: action === 'Approved' ? 'Sticker Verified & Manifested' : 'Escalated to Psolve Desk',
+          timestamp: new Date().toLocaleTimeString()
+        });
+        renderAuditLogs();
+
+      } catch (err) {
+        alert("Error submitting review action: " + err);
+      }
+    }
+
+    function renderAuditLogs() {
+      const tbody = document.getElementById('audit-log-body');
+      if (auditLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color: var(--text-muted); text-align: center;">No human review decisions logged yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = auditLogs.map(l => `
+        <tr>
+          <td style="font-family: monospace; color: var(--amber-main); font-weight: 700;">${l.sp00_id}</td>
+          <td>${l.category}</td>
+          <td><span class="status-tag ${l.decision === 'Approved' ? 'tag-approved' : 'tag-rejected'}">${l.decision}</span></td>
+          <td>${l.action}</td>
+          <td style="color: var(--text-muted); font-size: 12px;">${l.timestamp}</td>
+        </tr>
+      `).join('');
+    }
+
+    function submitCustomCase() {
+      const customCase = {
+        sp00_id: document.getElementById('cust-sp00').value,
+        actual_weight_g: parseFloat(document.getElementById('cust-actual').value),
+        expected_weight_g: parseFloat(document.getElementById('cust-expected').value),
+        box_type: 'CustomBox',
+        items_manifest: ['Custom Product'],
+        hazmat_flag: document.getElementById('cust-hazmat').value === 'true',
+        exception_type: 'custom_test',
+        observed_issue: 'Manual test trigger from custom scenario generator',
+        review_status: document.getElementById('cust-hazmat').value === 'true' ? 'Needs Review' : 'Auto-Cleared'
+      };
+      
+      currentCases.unshift(customCase);
+      renderQueue();
+      selectCase(0);
+    }
+
+    // Load initial queue
+    window.onload = loadCases;
+  </script>
+</body>
+</html>
